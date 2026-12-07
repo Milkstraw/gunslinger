@@ -1,0 +1,7 @@
+{
+  "name": "quickdraw",
+  "private": true,
+  "type": "module",
+  "description": "Two-phone quick draw duel, web prototype",
+  "scripts": { "test": "node --test test/*.test.js" }
+}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#1e120a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Quick Draw</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Rye&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" defer></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <section id="home">
+    <div class="home-inner">
+      <h1>Quick Draw</h1>
+      <p class="tag">A two-phone duel. Wait for the bell, draw, and fire first.</p>
+
+      <label class="field">Your name
+        <input id="name" maxlength="16" autocomplete="nickname" placeholder="Stranger">
+      </label>
+
+      <button id="host-btn" class="btn big-btn">Start a duel</button>
+
+      <div class="join">
+        <input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Duel code">
+        <button id="join-btn" class="btn">Join a duel</button>
+      </div>
+
+      <button id="solo-btn" class="btn ghost">Practice alone</button>
+      <p id="home-msg" class="note" role="status"></p>
+
+      <details class="how">
+        <summary>How to play</summary>
+        <ol>
+          <li>One phone taps <b>Start a duel</b> and shows a code. The other types it and taps <b>Join</b>.</li>
+          <li>Stand a few steps apart. Tap <b>Ready</b>, then hold your phone at your side, pointing at the ground.</li>
+          <li>A chime starts the round. When the bell rings, raise your phone, put the red dot on the other player and tap anywhere on the screen to fire.</li>
+          <li>Drawing or firing before the bell is a foul. The first hit wins the round. Head 100, body 70, arm or leg 40, plus 50 for the win.</li>
+          <li>Best of 5 rounds.</li>
+        </ol>
+        <p class="muted">Play with friends who know the game, somewhere nobody will mistake it for something real. Photos stay on the two phones.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="game" hidden>
+    <video id="cam" playsinline muted autoplay></video>
+    <div id="dot" aria-hidden="true"></div>
+    <div id="flash" aria-hidden="true"></div>
+    <header id="hud"></header>
+    <main id="panel" aria-live="polite"></main>
+  </section>
+</body>
+</html>
