@@ -191,21 +191,22 @@ function thumbnail(frame, zones, hit) {
     g.save();
     g.scale(k, k);
     const style = kind => { const on = kind === hit; g.globalAlpha = on ? 0.55 : 0.22; return ZONE_COLOR[kind]; };
+    // Drawn the way shots are scored: head over torso over limbs, so a limb
+    // shows only where it is what a shot there would score.
+    const shapes = [];
+    if (zones.head) shapes.push(['head', g => { const h = zones.head; g.moveTo(h.x + h.r, h.y); g.arc(h.x, h.y, h.r, 0, Math.PI * 2); }]);
+    for (const t of zones.torso) shapes.push([t.kind, g => t.poly.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)))]);
+    for (const [kind, trace] of shapes) {
+      g.fillStyle = style(kind);
+      g.beginPath(); trace(g); g.closePath(); g.fill();
+      g.beginPath(); g.rect(0, 0, frame.width, frame.height); trace(g); g.closePath();
+      g.clip('evenodd');                          // later shapes stay outside this one
+    }
     g.lineCap = 'round';
     for (const l of zones.limbs) {
       g.strokeStyle = style(l.kind);
       g.lineWidth = l.r * 2;
       g.beginPath(); g.moveTo(l.a.x, l.a.y); g.lineTo(l.b.x, l.b.y); g.stroke();
-    }
-    for (const t of zones.torso) {
-      g.fillStyle = style(t.kind);
-      g.beginPath();
-      t.poly.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
-      g.closePath(); g.fill();
-    }
-    if (zones.head) {
-      g.fillStyle = style('head');
-      g.beginPath(); g.arc(zones.head.x, zones.head.y, zones.head.r, 0, Math.PI * 2); g.fill();
     }
     g.restore();
   }
