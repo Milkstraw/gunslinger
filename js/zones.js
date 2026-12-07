@@ -83,14 +83,16 @@ export function buildZones(lm, w, h) {
   return { head, torso, limbs, scale };
 }
 
+// Where zones overlap, the lowest-scoring one takes the hit: a forearm held
+// out in front of the chest shields it, like a real arm would.
 export function zoneAt(z, p) {
   if (!z) return 'miss';
-  if (z.head && dist(p, z.head) <= z.head.r) return 'head';
-  for (const t of z.torso || []) if (inPolygon(p, t.poly)) return t.kind;
-  // Where limbs overlap (an arm across the chest is caught above), the better one counts.
-  let best = 'miss';
-  for (const l of z.limbs) if (segDist(p, l.a, l.b) <= l.r && ZONE_POINTS[l.kind] > ZONE_POINTS[best]) best = l.kind;
-  return best;
+  const hits = [];
+  if (z.head && dist(p, z.head) <= z.head.r) hits.push('head');
+  for (const t of z.torso || []) if (inPolygon(p, t.poly)) hits.push(t.kind);
+  for (const l of z.limbs) if (segDist(p, l.a, l.b) <= l.r) hits.push(l.kind);
+  if (!hits.length) return 'miss';
+  return hits.reduce((lo, k) => (ZONE_POINTS[k] < ZONE_POINTS[lo] ? k : lo));
 }
 
 // Several people may be in frame: the best zone any of them shows wins.

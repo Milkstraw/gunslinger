@@ -191,22 +191,23 @@ function thumbnail(frame, zones, hit) {
     g.save();
     g.scale(k, k);
     const style = kind => { const on = kind === hit; g.globalAlpha = on ? 0.55 : 0.22; return ZONE_COLOR[kind]; };
-    // Drawn the way shots are scored: head over torso over limbs, so a limb
-    // shows only where it is what a shot there would score.
+    // Drawn the way shots are scored: lowest points on top, each shape clipped
+    // out of the ones under it, so every spot shows the zone a shot there scores.
     const shapes = [];
     if (zones.head) shapes.push(['head', g => { const h = zones.head; g.moveTo(h.x + h.r, h.y); g.arc(h.x, h.y, h.r, 0, Math.PI * 2); }]);
     for (const t of zones.torso) shapes.push([t.kind, g => t.poly.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)))]);
+    for (const l of zones.limbs) shapes.push([l.kind, g => {      // a capsule around the bone
+      const a = Math.atan2(l.b.y - l.a.y, l.b.x - l.a.x), q = Math.PI / 2;
+      g.moveTo(l.a.x + l.r * Math.cos(a + q), l.a.y + l.r * Math.sin(a + q));
+      g.arc(l.a.x, l.a.y, l.r, a + q, a + 3 * q);
+      g.arc(l.b.x, l.b.y, l.r, a - q, a + q);
+    }]);
+    shapes.sort((x, y) => ZONE_POINTS[x[0]] - ZONE_POINTS[y[0]]);
     for (const [kind, trace] of shapes) {
       g.fillStyle = style(kind);
       g.beginPath(); trace(g); g.closePath(); g.fill();
       g.beginPath(); g.rect(0, 0, frame.width, frame.height); trace(g); g.closePath();
       g.clip('evenodd');                          // later shapes stay outside this one
-    }
-    g.lineCap = 'round';
-    for (const l of zones.limbs) {
-      g.strokeStyle = style(l.kind);
-      g.lineWidth = l.r * 2;
-      g.beginPath(); g.moveTo(l.a.x, l.a.y); g.lineTo(l.b.x, l.b.y); g.stroke();
     }
     g.restore();
   }

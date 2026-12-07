@@ -79,11 +79,12 @@ test('zones: head, chest, gut, arms, legs and miss', () => {
   assert.equal(at(0.5, 0.95), 'miss');                    // below the feet
 });
 
-test('zones: an arm across the chest is still a chest shot', () => {
+test('zones: an arm in front of the chest takes the hit', () => {
   const W = 600, H = 800, z = buildZones(person(), W, H);
   const chest = { x: 0.5 * W, y: 0.33 * H };
   z.limbs.push({ a: { x: 0.3 * W, y: chest.y }, b: { x: 0.7 * W, y: chest.y }, r: 30, kind: 'forearm' });
-  assert.equal(zoneAt(z, chest), 'chest');
+  assert.equal(zoneAt(z, chest), 'forearm');
+  assert.equal(zoneAt(z, { x: chest.x, y: 0.38 * H }), 'chest');   // just below the arm
 });
 
 test('zones: the dot in the middle of the photo, and two people', () => {
