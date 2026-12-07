@@ -17,6 +17,16 @@ export function stopCamera(stream) {
   for (const t of stream?.getTracks?.() || []) t.stop();
 }
 
+// Resolves on the first camera frame that arrives after now (or after maxWait ms),
+// so a shot grabs what the camera saw at the tap, not an older frame the
+// video element was still holding.
+export function nextFrame(video, maxWait = 100) {
+  return new Promise(done => {
+    const t = setTimeout(done, maxWait);
+    video.requestVideoFrameCallback?.(() => { clearTimeout(t); done(); });
+  });
+}
+
 // The part of the camera image the screen shows (object-fit: cover), scaled down.
 export function grabFrame(video, maxSide = 720) {
   const vw = video.videoWidth, vh = video.videoHeight;

@@ -6,10 +6,11 @@ import { bestHit } from './zones.js';
 import { makeCode, cleanCode, hostRoom, joinRoom } from './net.js';
 import * as sfx from './audio.js';
 import { askMotion, watchHolster } from './motion.js';
-import { startCamera, grabFrame } from './camera.js';
+import { startCamera, grabFrame, nextFrame } from './camera.js';
 import { loadPose, detectPoses, poseReady } from './pose.js';
 
 const GRACE_MS = 2500;            // no motion sensor: time to lower the phone after Ready
+const SHOT_DELAY_MS = 0;          // ponytail: calibration knob, raise if photos still look early on some phones
 const LOCAL = new URLSearchParams(location.search).has('local');
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -40,6 +41,19 @@ $('#join-btn').addEventListener('click', () => {
 $('#solo-btn').addEventListener('click', () => begin('solo'));
 els.code.addEventListener('input', () => { els.code.value = cleanCode(els.code.value); });
 
+// iPhones offer "Undo Typing" when the phone is shaken, and a draw is a shake.
+// Setting a field's value from script drops its typing from the undo list.
+// ponytail: not an official switch; if the popup still shows, turn off
+// Settings > Accessibility > Touch > Shake to Undo.
+function forgetTyping() {
+  for (const el of [els.name, els.code]) {
+    const v = el.value;
+    el.value = '';
+    el.value = v;
+    el.blur();
+  }
+}
+
 function playerName() {
   const n = els.name.value.trim().slice(0, 16) || 'Stranger';
   localStorage.setItem('qd-name', n);
@@ -51,6 +65,7 @@ async function begin(role, code) {
   const motionAsk = askMotion();
   sfx.unlockAudio();
   const name = playerName();
+  forgetTyping();
   els.home.hidden = true;
   els.game.hidden = false;
   motionOk = await motionAsk;
@@ -143,10 +158,13 @@ document.addEventListener('keydown', e => {
   if (!els.game.hidden && keys.includes(e.key) && tryFire(e)) e.preventDefault();
 });
 
-// The frame is grabbed the instant the shot fires; finding the body comes after.
+// The frame is the first one the camera delivers after the tap; finding the body comes after.
+// The shot's time is still the tap's, so the delay doesn't slow the shooter.
 function captureShot() {
-  const frame = grabFrame(els.video, 720);
   return (async () => {
+    if (SHOT_DELAY_MS) await new Promise(r => setTimeout(r, SHOT_DELAY_MS));
+    await nextFrame(els.video);
+    const frame = grabFrame(els.video, 720);
     if (!frame) return { zone: 'unscored', scored: false, photo: null };
     let zone = 'unscored', zones = null, scored = false;
     if (poseReady()) {
