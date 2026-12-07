@@ -1,8 +1,9 @@
 // Game rules: points, who wins a round, and the match. Pure functions, no DOM.
 // Side 'a' is the host phone, side 'b' is the joining phone.
 
-export const ZONE_POINTS = { head: 100, body: 70, arm: 40, leg: 40, unscored: 0, miss: 0 };
-export const ZONE_LABEL = { head: 'Head', body: 'Body', arm: 'Arm', leg: 'Leg', unscored: 'Hit, not scored', miss: 'Miss' };
+export const ZONE_POINTS = { head: 100, chest: 80, gut: 60, arm: 40, thigh: 40, forearm: 25, shin: 25, unscored: 0, miss: 0 };
+export const ZONE_LABEL = { head: 'Head', chest: 'Chest', gut: 'Gut', arm: 'Upper arm', forearm: 'Forearm', thigh: 'Thigh',
+  shin: 'Shin', unscored: 'Hit, not scored', miss: 'Miss' };
 export const WIN_BONUS = 50;
 export const DEAD_HEAT_MS = 15;     // two hits closer than this are a tie
 export const SHOT_WINDOW_MS = 3000; // no shot by then counts as a miss

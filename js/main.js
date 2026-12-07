@@ -178,7 +178,7 @@ function captureShot() {
   })();
 }
 
-const ZONE_COLOR = { head: '#ff5a4e', body: '#ffb02e', arm: '#ffe066', leg: '#ffe066' };
+const ZONE_COLOR = { head: '#ff5a4e', chest: '#ff8a3d', gut: '#ffb02e', arm: '#ffe066', thigh: '#ffe066', forearm: '#fff3a8', shin: '#fff3a8' };
 
 function thumbnail(frame, zones, hit) {
   const k = 300 / Math.max(frame.width, frame.height);
@@ -197,10 +197,10 @@ function thumbnail(frame, zones, hit) {
       g.lineWidth = l.r * 2;
       g.beginPath(); g.moveTo(l.a.x, l.a.y); g.lineTo(l.b.x, l.b.y); g.stroke();
     }
-    if (zones.body) {
-      g.fillStyle = style('body');
+    for (const t of zones.torso) {
+      g.fillStyle = style(t.kind);
       g.beginPath();
-      zones.body.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+      t.poly.forEach((p, i) => (i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
       g.closePath(); g.fill();
     }
     if (zones.head) {

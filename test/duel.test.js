@@ -37,7 +37,7 @@ class World {
 }
 
 // Host clock reads 1000 at T=0; guest clock reads 1000 + skew.
-function pair({ seed = 7, skew = 4321.5, lag = w => 20 + 60 * w.rand(), zone = 'body', captureMs = 80, random } = {}) {
+function pair({ seed = 7, skew = 4321.5, lag = w => 20 + 60 * w.rand(), zone = 'chest', captureMs = 80, random } = {}) {
   const w = new World(seed);
   const base = { a: 1000, b: 1000 + skew };
   const last = { a: 0, b: 0 };
@@ -117,7 +117,7 @@ test('a normal round: the faster hit wins, both phones agree, photos swap', asyn
     assert.equal(d.verdict.winner, 'b');
     assert.equal(d.verdict.reason, 'faster-hit');
     assert.deepEqual(d.match.wins, { a: 0, b: 1 });
-    assert.deepEqual(d.match.points, { a: 70, b: 150 });
+    assert.deepEqual(d.match.points, { a: 80, b: 150 });
   }
   assert.equal(Math.round(p.a.myShot.reactionMs), 340);
   assert.equal(Math.round(p.b.myShot.reactionMs), 290);
@@ -174,7 +174,7 @@ test('two hits within 15 ms are a dead heat', async () => {
   await p.w.until(() => settled(p));
   assert.equal(p.a.verdict.reason, 'dead-heat');
   assert.deepEqual(p.b.match.wins, { a: 0, b: 0 });
-  assert.deepEqual(p.b.match.points, { a: 70, b: 70 });
+  assert.deepEqual(p.b.match.points, { a: 80, b: 80 });
 });
 
 test('nobody fires: both miss after 3 seconds', async () => {
@@ -297,7 +297,7 @@ test('many random duels: both phones always agree and never hang', async () => {
       const planned = [];
       for (const side of ['a', 'b']) {
         const r = p.w.rand();
-        p[side].nextZone = ['head', 'body', 'arm', 'leg', 'miss'][Math.floor(p.w.rand() * 5)];
+        p[side].nextZone = ['head', 'chest', 'gut', 'arm', 'forearm', 'thigh', 'shin', 'miss'][Math.floor(p.w.rand() * 8)];
         if (r < 0.1) planned.push(p.w.at(trueTime(p, side, p[side].drawAt) - 300 * p.w.rand() - 1, () => p[side].fire()));
         else if (r < 0.2) planned.push(p.w.at(trueTime(p, side, p[side].drawAt) - 300 * p.w.rand() - 1, () => p[side].setHolstered(false)));
         else if (r < 0.9) planned.push(fireAfterBell(p, side, 150 + 600 * p.w.rand()));

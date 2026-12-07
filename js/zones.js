@@ -1,3 +1,5 @@
+import { ZONE_POINTS } from './rules.js';
+
 // Hit zones from MediaPipe pose landmarks, and which zone holds the aim point.
 // Pure functions, no DOM. Landmarks are normalized (0..1) and get turned into
 // pixels, so circles stay round on a tall photo. Every size is scaled to the
@@ -8,7 +10,6 @@ export const LM = {
   lHip: 23, rHip: 24, lKn: 25, rKn: 26, lAn: 27, rAn: 28,
 };
 const VISIBLE = 0.5;
-const RANK = { head: 3, body: 2, arm: 1, leg: 1, miss: 0 };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
@@ -45,7 +46,7 @@ export function buildZones(lm, w, h) {
     head = { x: nose.x, y: nose.y, r: 0.33 * scale };
   }
 
-  let body = null;
+  let torso = null;
   const limbs = [];
   if (shoulders) {
     // "Down" is across the shoulder line, away from the head, so a tilted phone still works.
@@ -59,12 +60,11 @@ export function buildZones(lm, w, h) {
     const rh = hips ? rhRaw : along(rs, n, 1.5 * scale);
     const pad = 0.12 * scale, lift = 0.15 * scale;
     const hu = { x: rh.x - lh.x, y: rh.y - lh.y }, hl = Math.hypot(hu.x, hu.y) || 1;
-    body = [
-      along(along(ls, u, -pad), n, -lift),
-      along(along(rs, u, pad), n, -lift),
-      { x: rh.x + (hu.x / hl) * pad, y: rh.y + (hu.y / hl) * pad },
-      { x: lh.x - (hu.x / hl) * pad, y: lh.y - (hu.y / hl) * pad },
-    ];
+    const tl = along(along(ls, u, -pad), n, -lift), tr = along(along(rs, u, pad), n, -lift);
+    const br = { x: rh.x + (hu.x / hl) * pad, y: rh.y + (hu.y / hl) * pad };
+    const bl = { x: lh.x - (hu.x / hl) * pad, y: lh.y - (hu.y / hl) * pad };
+    const ml = mid(tl, bl), mr = mid(tr, br);      // chest above, gut below
+    torso = [{ kind: 'chest', poly: [tl, tr, mr, ml] }, { kind: 'gut', poly: [ml, mr, br, bl] }];
 
     const add = (ia, ib, r, kind, reach = 0) => {
       const a = P(ia), b = P(ib);
@@ -73,22 +73,24 @@ export function buildZones(lm, w, h) {
       const end = reach ? along(b, { x: (b.x - a.x) / len, y: (b.y - a.y) / len }, reach * scale) : b;
       limbs.push({ a: { x: a.x, y: a.y }, b: { x: end.x, y: end.y }, r: r * scale, kind });
     };
-    add(LM.lSh, LM.lEl, 0.15, 'arm'); add(LM.lEl, LM.lWr, 0.12, 'arm', 0.2);
-    add(LM.rSh, LM.rEl, 0.15, 'arm'); add(LM.rEl, LM.rWr, 0.12, 'arm', 0.2);
+    add(LM.lSh, LM.lEl, 0.15, 'arm'); add(LM.lEl, LM.lWr, 0.12, 'forearm', 0.2);   // reach covers the hand
+    add(LM.rSh, LM.rEl, 0.15, 'arm'); add(LM.rEl, LM.rWr, 0.12, 'forearm', 0.2);
     if (hips) {
-      add(LM.lHip, LM.lKn, 0.2, 'leg'); add(LM.lKn, LM.lAn, 0.14, 'leg');
-      add(LM.rHip, LM.rKn, 0.2, 'leg'); add(LM.rKn, LM.rAn, 0.14, 'leg');
+      add(LM.lHip, LM.lKn, 0.2, 'thigh'); add(LM.lKn, LM.lAn, 0.14, 'shin', 0.15);  // reach covers the foot
+      add(LM.rHip, LM.rKn, 0.2, 'thigh'); add(LM.rKn, LM.rAn, 0.14, 'shin', 0.15);
     }
   }
-  return { head, body, limbs, scale };
+  return { head, torso, limbs, scale };
 }
 
 export function zoneAt(z, p) {
   if (!z) return 'miss';
   if (z.head && dist(p, z.head) <= z.head.r) return 'head';
-  if (z.body && inPolygon(p, z.body)) return 'body';
-  for (const l of z.limbs) if (segDist(p, l.a, l.b) <= l.r) return l.kind;
-  return 'miss';
+  for (const t of z.torso || []) if (inPolygon(p, t.poly)) return t.kind;
+  // Where limbs overlap (an arm across the chest is caught above), the better one counts.
+  let best = 'miss';
+  for (const l of z.limbs) if (segDist(p, l.a, l.b) <= l.r && ZONE_POINTS[l.kind] > ZONE_POINTS[best]) best = l.kind;
+  return best;
 }
 
 // Several people may be in frame: the best zone any of them shows wins.
@@ -98,7 +100,7 @@ export function bestHit(poses, w, h, aim = { x: w / 2, y: h / 2 }) {
     const zones = buildZones(lm, w, h);
     if (!zones) continue;
     const zone = zoneAt(zones, aim);
-    if (!best.zones || RANK[zone] > RANK[best.zone]) best = { zone, zones };
+    if (!best.zones || ZONE_POINTS[zone] > ZONE_POINTS[best.zone]) best = { zone, zones };
   }
   return best;
 }

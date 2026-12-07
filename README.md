@@ -12,7 +12,7 @@ find the body in the photo and score the hit.
 - `js/game.js`: the duel itself (rounds, timing, fouls, results). No page code, so it's tested in Node.
 - `js/rules.js`: points, who wins a round, best of 5.
 - `js/sync.js`: clock sync math.
-- `js/zones.js`: head, body, arm and leg zones from pose landmarks.
+- `js/zones.js`: head, chest, gut, arm, forearm, thigh and shin zones from pose landmarks.
 - `js/net.js`: the phone-to-phone link (PeerJS, or two tabs with `?local`).
 - `js/audio.js`, `js/motion.js`, `js/camera.js`, `js/pose.js`: sound, holster detection, camera, body finding.
 - `test/`: Node tests (`npm test`) and a two-page screen test (`node test/smoke.mjs`, needs `npm install jsdom`).
